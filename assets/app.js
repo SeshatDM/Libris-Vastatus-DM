@@ -178,6 +178,56 @@
     app.appendChild(wrap);
   }
 
-  var pages = {pois:renderPOIs, npcs:renderNPCs, lore:renderLore, dinos:renderDinos, firearms:renderFirearms};
+  /* ---------- Outlaws (wanted & lawless; public = handle/MO/territory, DM = true identity & mechanics) ---------- */
+  function renderOutlaws(){
+    var items = S.items||[];
+    var grid = el("div","grid");
+    var bar = filterBar([
+      {key:"faction",all:"All factions",values:uniq(items.map(function(p){return p.faction;}))},
+      {key:"territory",all:"All territories",values:uniq(items.map(function(p){return p.territory;})).sort()},
+      {key:"role",all:"All roles",values:uniq(items.map(function(p){return p.role;}))}
+    ], apply);
+    app.appendChild(bar); app.appendChild(grid);
+    function card(p){
+      var c = el("div","card");
+      c.appendChild(el("h3",null,esc(p.name)));
+      var meta = esc(p.faction||"");
+      if(p.territory) meta += '<span class="dot">•</span>'+esc(p.territory);
+      if(p.role) meta += '<span class="dot">•</span>'+esc(p.role);
+      c.appendChild(el("div","meta",meta));
+      if(p.alias) c.appendChild(el("div",null,'<span class="pill">&ldquo;'+esc(p.alias)+'&rdquo;</span>'));
+      if(p.public) c.appendChild(el("p",null,esc(p.public)));
+      
+      if(DM){
+        var d = el("div","dmblock"); d.appendChild(el("div","tag","DM only"));
+        if(p.dm_prose) d.appendChild(el("p",null,esc(p.dm_prose)));
+        if(p.dm_tag){ var t=p.dm_tag;
+          if(t.runAs) d.appendChild(el("div","row","<b>Run as:</b> "+esc(t.runAs)));
+          if(t.mo) d.appendChild(el("div","row","<b>M.O.:</b> "+esc(t.mo)));
+          if(t.beast) d.appendChild(el("div","row","<b>Beast:</b> "+esc(t.beast)));
+        }
+        c.appendChild(d);
+      }
+      
+      return c;
+    }
+    function apply(st){
+      st = st||{q:""};
+      grid.innerHTML="";
+      var n=0;
+      items.forEach(function(p){
+        if(st.faction && p.faction!==st.faction) return;
+        if(st.territory && p.territory!==st.territory) return;
+        if(st.role && p.role!==st.role) return;
+        if(st.q){ var hay=((p.name||"")+" "+(p.alias||"")+" "+(p.public||"")).toLowerCase(); if(hay.indexOf(st.q)<0) return; }
+        grid.appendChild(card(p)); n++;
+      });
+      if(n===0) grid.appendChild(el("div","empty","No outlaws match."));
+      bar._count.textContent = n+" of "+items.length;
+    }
+    apply();
+  }
+
+  var pages = {pois:renderPOIs, npcs:renderNPCs, outlaws:renderOutlaws, lore:renderLore, dinos:renderDinos, firearms:renderFirearms};
   (pages[S.page]||function(){})();
 })();
